@@ -194,9 +194,9 @@ We welcome contributions! Especially for hackathons.
 4. Push to the Branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## 👥 Core Contributors
+## 👥 Contributors
 
-* **[@nerdskp](https://github.com/nerdskp)** - Lead Developer / Creator
+* **[@nerdskp](https://github.com/nerdskp)**
 
 ---
 
