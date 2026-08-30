@@ -83,16 +83,25 @@ function App() {
   }, [])
 
   useEffect(() => {
-    async function loadIssues() {
-      const res = await fetchInboxIssues({
-        view: activeView,
-        projectSlug: activeProjectSlug ?? undefined,
-        query: searchQuery,
-      })
-      setIssues(res)
-      setIssueList(res)
+    let active = true;
+    const timer = setTimeout(() => {
+      async function loadIssues() {
+        const res = await fetchInboxIssues({
+          view: activeView,
+          projectSlug: activeProjectSlug ?? undefined,
+          query: searchQuery,
+        })
+        if (active) {
+          setIssues(res)
+          setIssueList(res)
+        }
+      }
+      loadIssues()
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
     }
-    loadIssues()
   }, [activeView, activeProjectSlug, searchQuery, setIssueList])
 
   useEffect(() => {
@@ -104,12 +113,21 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (selectedIssueId) {
-      fetchIssueById(selectedIssueId).then(setDetailedTicket)
-      fetchComments(selectedIssueId).then(setComments)
-    } else {
-      setDetailedTicket(null)
-      setComments([])
+    let active = true;
+    const timer = setTimeout(() => {
+      if (selectedIssueId) {
+        fetchIssueById(selectedIssueId).then(data => { if (active) setDetailedTicket(data) })
+        fetchComments(selectedIssueId).then(data => { if (active) setComments(data) })
+      } else {
+        if (active) {
+          setDetailedTicket(null)
+          setComments([])
+        }
+      }
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
     }
   }, [selectedIssueId])
 
