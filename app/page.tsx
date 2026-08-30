@@ -232,8 +232,9 @@ function App() {
                 const val = e.target.value || null
                 await assignIssue(detailedTicket.id, val)
                 const u = users.find(x => x.id === val)
-                setDetailedTicket({...detailedTicket, assigneeId: val, assigneeName: u?.name, assigneeInitials: u?.initials})
-                setIssues(issues.map(i => i.id === detailedTicket.id ? {...i, assigneeId: val, assigneeName: u?.name, assigneeInitials: u?.initials} : i))
+                const newAssigneeId = val || undefined
+                setDetailedTicket({...detailedTicket, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials})
+                setIssues(issues.map(i => i.id === detailedTicket.id ? {...i, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials} : i))
                 toast(val ? `Assigned to ${u?.name}` : 'Unassigned', 'success')
                 fetchIssueCounts().then(setCounts)
               }}>

@@ -262,7 +262,7 @@ export async function fetchIssueCounts(projectId?: string) {
     .select("id", { count: "exact", head: true })
     .in("status", ["resolved", "closed"]);
 
-  let assignedQuery = supabase
+  let assignedQuery: any = supabase
     .from("issues")
     .select("id", { count: "exact", head: true })
     .not("assignee_id", "is", null);
