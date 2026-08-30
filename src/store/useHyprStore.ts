@@ -23,6 +23,7 @@ type HyprStoreState = {
   activeProjectSlug: string | null;
   searchQuery: string;
   settingsView: SettingsView;
+  viewMode: 'list' | 'kanban';
 };
 
 type HyprStoreActions = {
@@ -40,6 +41,7 @@ type HyprStoreActions = {
   setActiveProjectSlug: (projectSlug: string | null) => void;
   setSearchQuery: (query: string) => void;
   setSettingsView: (view: SettingsView) => void;
+  toggleViewMode: () => void;
 };
 
 export type HyprStore = HyprStoreState & HyprStoreActions;
@@ -80,6 +82,7 @@ export const useHyprStore = create<HyprStore>((set, get) => ({
   activeProjectSlug: null,
   searchQuery: "",
   settingsView: null,
+  viewMode: 'list',
 
   setActivePane: (pane) => {
     set({ activePane: pane });
@@ -178,6 +181,10 @@ export const useHyprStore = create<HyprStore>((set, get) => ({
 
   setSettingsView: (view) => {
     set({ settingsView: view, isDetailOpen: true, activePane: "detail" });
+  },
+
+  toggleViewMode: () => {
+    set((state) => ({ viewMode: state.viewMode === 'list' ? 'kanban' : 'list' }));
   },
 }));
 

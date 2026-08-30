@@ -138,10 +138,10 @@ export default function HomePage() {
 
         {/* Product Screenshot */}
         <div style={{
-          marginTop: '40px', width: '100%', maxWidth: '900px',
+          display: 'block', marginTop: '40px', width: '100%', maxWidth: '900px',
           border: '1px solid #252a2f', background: '#0a0d0f',
           boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(0,217,255,0.05)',
-          overflow: 'hidden',
+          overflow: 'hidden', position: 'relative', textDecoration: 'none'
         }}>
           <div style={{
             height: '32px', display: 'flex', alignItems: 'center', gap: '6px',
@@ -150,10 +150,11 @@ export default function HomePage() {
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ff4d57' }} />
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ffb84d' }} />
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#50e3a4' }} />
-            <span style={{ marginLeft: 'auto', color: '#737b82', fontSize: '10px', letterSpacing: '.08em' }}>HYPRBUG — INCIDENT ROOM</span>
+            <span style={{ marginLeft: 'auto', color: '#737b82', fontSize: '10px', letterSpacing: '.08em' }}>HYPRBUG — INTERACTIVE DEMO</span>
           </div>
+          
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/dashboard-preview.png" alt="HyprBug Dashboard" style={{ width: '100%', display: 'block' }} />
+          <img src="/demo-tour.webp" alt="HyprBug Keyboard Navigation Demo" style={{ width: '100%', display: 'block' }} />
         </div>
       </section>
 

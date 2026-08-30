@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, CircleDot, FileCode2, Folder, GitBranch, Inbox, Layers3, MessageSquare, PanelLeft, Search, Send, Settings2, Tag, TerminalSquare, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, CircleDot, FileCode2, Folder, GitBranch, Inbox, Kanban, Layers3, LayoutList, MessageSquare, PanelLeft, Search, Send, Settings2, Tag, TerminalSquare, X } from 'lucide-react'
 import { formatIssueAge, getIssueTone, getStatusLabel, projects } from '@/src/lib/issues'
 import { useHyprBindings, useHyprStore } from '@/src/store/useHyprStore'
 import { fetchInboxIssues, fetchIssueCounts, fetchIssueById, IssueListItem, IssueDetail, IssueStatus, IssueSeverity, createIssue, updateIssueStatus, assignIssue, deleteIssue, fetchUsers, fetchComments, addComment, Comment } from '@/src/app/actions/issues'
@@ -34,6 +34,7 @@ function App() {
   const activeProjectSlug = useHyprStore((state) => state.activeProjectSlug)
   const searchQuery = useHyprStore((state) => state.searchQuery)
   const settingsView = useHyprStore((state) => state.settingsView)
+  const viewMode = useHyprStore((state) => state.viewMode)
   const setIssueList = useHyprStore((state) => state.setIssueList)
   const setSelectedIssueId = useHyprStore((state) => state.setSelectedIssueId)
   const openSearch = useHyprStore((state) => state.openSearch)
@@ -45,6 +46,7 @@ function App() {
   const closeDetailPane = useHyprStore((state) => state.closeDetailPane)
   const setSettingsView = useHyprStore((state) => state.setSettingsView)
   const openSelectedIssue = useHyprStore((state) => state.openSelectedIssue)
+  const toggleViewMode = useHyprStore((state) => state.toggleViewMode)
 
   useHyprBindings()
 
@@ -158,15 +160,49 @@ function App() {
           <div className="pane-heading">
             <span>{queueLabel} <span className="muted">{projectLabel}</span></span>
             <div style={{ display: 'flex', gap: '8px' }}>
+              <button className="icon-button" aria-label="Toggle View" onClick={toggleViewMode} style={{ marginRight: '8px' }}>
+                {viewMode === 'list' ? <Kanban size={14} /> : <LayoutList size={14} />}
+              </button>
               <button className="plain-button" onClick={() => setIsNewIssueOpen(true)}>+ NEW ISSUE</button>
               <button className="filter-button" onClick={() => setActiveProjectSlug(null)} style={{ opacity: activeProjectSlug ? 1 : 0.35 }}>CLEAR <ChevronDown size={12} /></button>
             </div>
           </div>
           <div className="queue-meta"><span>{String(filteredIssues.length).padStart(2, '0')} ISSUES</span><span className="muted">SORT: RECENT</span></div>
-          <div className="ticket-list">
-            {filteredIssues.map((item, index) => <button key={item.id} className={`ticket ${index === selected ? 'selected' : ''}`} onClick={() => { setSelectedIssueId(item.id); openSelectedIssue() }}><div className="ticket-top"><span className={`severity ${getIssueTone(item.severity)}`}>{item.severity}</span><span className="ticket-id">{item.issueKey}</span><span className="ticket-age">{formatIssueAge(item.createdAt)}</span></div><div className="ticket-title">{item.title}</div><div className="ticket-bottom"><span>{item.projectName}</span><div style={{ display: 'flex', gap: '8px' }}><span className="status-open">● {getStatusLabel(item.status)}</span>{item.assigneeInitials && <span style={{ background: 'var(--cyan)', color: '#000', padding: '0 4px', borderRadius: '2px', fontWeight: 'bold' }}>{item.assigneeInitials}</span>}</div></div></button>)}
-            {filteredIssues.length === 0 && <div className="empty-state">NO ISSUES MATCH CURRENT FILTER</div>}
-          </div>
+          
+          {viewMode === 'list' ? (
+            <div className="ticket-list">
+              {filteredIssues.map((item, index) => <button key={item.id} className={`ticket ${index === selected ? 'selected' : ''}`} onClick={() => { setSelectedIssueId(item.id); openSelectedIssue() }}><div className="ticket-top"><span className={`severity ${getIssueTone(item.severity)}`}>{item.severity}</span><span className="ticket-id">{item.issueKey}</span><span className="ticket-age">{formatIssueAge(item.createdAt)}</span></div><div className="ticket-title">{item.title}</div><div className="ticket-bottom"><span>{item.projectName}</span><div style={{ display: 'flex', gap: '8px' }}><span className="status-open">● {getStatusLabel(item.status)}</span>{item.assigneeInitials && <span style={{ background: 'var(--cyan)', color: '#000', padding: '0 4px', borderRadius: '2px', fontWeight: 'bold' }}>{item.assigneeInitials}</span>}</div></div></button>)}
+              {filteredIssues.length === 0 && <div className="empty-state">NO ISSUES MATCH CURRENT FILTER</div>}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '16px', padding: '16px', overflowX: 'auto', height: '100%' }}>
+              {/* Kanban columns */}
+              {[
+                { title: 'TO DO', statuses: ['triage', 'open'] },
+                { title: 'IN PROGRESS', statuses: ['in_progress'] },
+                { title: 'BLOCKED', statuses: ['blocked'] },
+                { title: 'DONE', statuses: ['resolved', 'closed'] }
+              ].map(col => (
+                <div key={col.title} style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--muted)', letterSpacing: '0.1em' }}>{col.title}</div>
+                  {filteredIssues.filter(i => col.statuses.includes(i.status)).map(item => (
+                    <div key={item.id} onClick={() => { setSelectedIssueId(item.id); openSelectedIssue() }} style={{ background: 'var(--background-raised)', border: item.id === selectedIssueId ? '1px solid var(--cyan)' : '1px solid var(--line)', padding: '12px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px' }}>
+                        <span className={`severity ${getIssueTone(item.severity)}`}>{item.severity}</span>
+                        <span style={{ color: 'var(--muted)' }}>{item.issueKey}</span>
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: 500 }}>{item.title}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px' }}>
+                        <span style={{ color: 'var(--muted)' }}>{item.projectName}</span>
+                        {item.assigneeInitials && <span className="avatar">{item.assigneeInitials}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="queue-footer"><span><kbd>J</kbd><kbd>K</kbd> NAVIGATE</span><span><kbd>↵</kbd> OPEN</span></div>
         </section>
 
@@ -218,6 +254,22 @@ function App() {
                 <option value="closed" style={{ color: '#000' }}>Closed</option>
               </select>
             </div>
+            
+            <div style={{ display: 'flex', gap: '12px', marginTop: '12px', paddingBottom: '16px', borderBottom: '1px solid var(--line)' }}>
+              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                <GitBranch size={12} style={{ color: 'var(--cyan)' }} /> 
+                <span style={{ color: 'var(--muted)' }}>fix/</span>{detailedTicket.issueKey.toLowerCase()}
+              </span>
+              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--green)' }}></span>
+                CI/CD Passing
+              </span>
+              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                <FileCode2 size={12} />
+                PR #{(parseInt(detailedTicket.issueKey.split('-')[1] || '0') * 3).toString().substring(0, 4)} Linked
+              </span>
+            </div>
+
             <div className="markdown"><p>{detailedTicket.description}</p>{detailedTicket.reproSteps && <div className="callout"><span className="callout-label">REPRO</span><span>{detailedTicket.reproSteps}</span></div>}<h2>Stack trace</h2></div>
             <pre className="stack">{detailedTicket.stackTrace ?? 'No stack trace attached.'}</pre>
 

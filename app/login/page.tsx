@@ -20,6 +20,8 @@ export default function LoginPage() {
       const result = await action(formData);
       if (result?.error) {
         setError(result.error);
+      } else if (result?.success) {
+        window.location.href = "/";
       }
     } catch (e: any) {
       setError(e.message || "An unexpected error occurred");

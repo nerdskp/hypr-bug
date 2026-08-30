@@ -13,7 +13,16 @@ insert into auth.users (
   created_at,
   updated_at,
   raw_app_meta_data,
-  raw_user_meta_data
+  raw_user_meta_data,
+  confirmation_token,
+  recovery_token,
+  email_change_token_new,
+  email_change_token_current,
+  email_change,
+  phone,
+  phone_change,
+  phone_change_token,
+  reauthentication_token
 )
 values
   (
@@ -21,33 +30,66 @@ values
     '00000000-0000-0000-0000-000000000000',
     'authenticated',
     'authenticated',
-    'akshat@hypr.local',
-    '$2a$10$7EqJtq98hPqEX7fNZaFWoOHiX8q4nXoNndR7S5UiooTUNk4ZhpUeO',
+    'surya@hyprbug.io',
+    '$2a$10$Wf4qk74vFXW7.umv4DWlW.CfOBIif0cY5Ww95QkxH0MfqOy4Uu48i',
     now(),
     now(),
     now(),
     '{"provider":"email","providers":["email"]}',
-    '{"name":"akshat"}'
+    '{"name":"surya"}',
+    '', '', '', '', '', '111', '', '', ''
   ),
   (
     '22222222-2222-4222-8222-222222222222',
     '00000000-0000-0000-0000-000000000000',
     'authenticated',
     'authenticated',
-    'maya@hypr.local',
-    '$2a$10$7EqJtq98hPqEX7fNZaFWoOHiX8q4nXoNndR7S5UiooTUNk4ZhpUeO',
+    'alice@hyprbug.io',
+    '$2a$10$Wf4qk74vFXW7.umv4DWlW.CfOBIif0cY5Ww95QkxH0MfqOy4Uu48i',
     now(),
     now(),
     now(),
     '{"provider":"email","providers":["email"]}',
-    '{"name":"maya"}'
+    '{"name":"alice"}',
+    '', '', '', '', '', '222', '', '', ''
+  ),
+  (
+    '33333333-3333-4333-8333-333333333333',
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated',
+    'authenticated',
+    'bob@hyprbug.io',
+    '$2a$10$Wf4qk74vFXW7.umv4DWlW.CfOBIif0cY5Ww95QkxH0MfqOy4Uu48i',
+    now(),
+    now(),
+    now(),
+    '{"provider":"email","providers":["email"]}',
+    '{"name":"bob"}',
+    '', '', '', '', '', '333', '', '', ''
   )
 on conflict (id) do nothing;
 
+insert into auth.identities (
+  id,
+  provider_id,
+  user_id,
+  identity_data,
+  provider,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+values
+  (gen_random_uuid(), '11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111', '{"sub":"11111111-1111-4111-8111-111111111111","name":"surya","email":"surya@hyprbug.io","email_verified":true,"phone_verified":false}'::jsonb, 'email', now(), now(), now()),
+  (gen_random_uuid(), '22222222-2222-4222-8222-222222222222', '22222222-2222-4222-8222-222222222222', '{"sub":"22222222-2222-4222-8222-222222222222","name":"alice","email":"alice@hyprbug.io","email_verified":true,"phone_verified":false}'::jsonb, 'email', now(), now(), now()),
+  (gen_random_uuid(), '33333333-3333-4333-8333-333333333333', '33333333-3333-4333-8333-333333333333', '{"sub":"33333333-3333-4333-8333-333333333333","name":"bob","email":"bob@hyprbug.io","email_verified":true,"phone_verified":false}'::jsonb, 'email', now(), now(), now())
+on conflict (provider_id, provider) do nothing;
+
 insert into public.users (id, name, initials)
 values
-  ('11111111-1111-4111-8111-111111111111', 'akshat', 'AK'),
-  ('22222222-2222-4222-8222-222222222222', 'maya', 'MY')
+  ('11111111-1111-4111-8111-111111111111', 'Surya (Dev Lead)', 'SU'),
+  ('22222222-2222-4222-8222-222222222222', 'Alice (Triager)', 'AL'),
+  ('33333333-3333-4333-8333-333333333333', 'Bob (Security)', 'BO')
 on conflict (id) do update
 set name = excluded.name,
     initials = excluded.initials;
@@ -65,6 +107,7 @@ insert into public.issues (
   issue_key,
   project_id,
   reporter_id,
+  assignee_id,
   title,
   status,
   severity,
@@ -79,6 +122,7 @@ values
     '48248248-2482-4482-8482-482482482482',
     'HYP-482',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '22222222-2222-4222-8222-222222222222',
     '11111111-1111-4111-8111-111111111111',
     'Hydration mismatch on settings route',
     'open',
@@ -93,6 +137,7 @@ values
     '48148148-1481-4481-8481-481481481481',
     'HYP-481',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '22222222-2222-4222-8222-222222222222',
     '11111111-1111-4111-8111-111111111111',
     'Command palette loses focus after action',
     'open',
@@ -107,6 +152,7 @@ values
     '47947947-9479-4479-8479-479479479479',
     'HYP-479',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    '11111111-1111-4111-8111-111111111111',
     '22222222-2222-4222-8222-222222222222',
     'Webhook retries do not respect backoff',
     'blocked',
@@ -121,7 +167,8 @@ values
     '47647647-6476-4476-8476-476476476476',
     'HYP-476',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    '22222222-2222-4222-8222-222222222222',
+    '11111111-1111-4111-8111-111111111111',
+    null,
     'Safari clips virtualized issue list',
     'in_progress',
     'P2',
@@ -135,7 +182,8 @@ values
     '47047047-0470-4470-8470-470470470470',
     'HYP-470',
     'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-    '11111111-1111-4111-8111-111111111111',
+    '33333333-3333-4333-8333-333333333333',
+    null,
     'Dark mode token missing in email preview',
     'triage',
     'P3',
@@ -149,7 +197,8 @@ values
     '46646646-6466-4466-8466-466466466466',
     'HYP-466',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    '11111111-1111-4111-8111-111111111111',
+    '33333333-3333-4333-8333-333333333333',
+    '33333333-3333-4333-8333-333333333333',
     'Remove stale feature flag telemetry',
     'resolved',
     'P3',

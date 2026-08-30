@@ -45,7 +45,7 @@ export async function login(formData: FormData) {
     return { error: error.message };
   }
 
-  redirect("/");
+  return { success: true };
 }
 
 export async function signup(formData: FormData) {
@@ -71,7 +71,7 @@ export async function signup(formData: FormData) {
     return { error: error.message };
   }
 
-  redirect("/");
+  return { success: true };
 }
 
 export async function logout() {

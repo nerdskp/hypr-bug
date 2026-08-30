@@ -50,9 +50,9 @@ export async function middleware(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/auth") &&
     !request.nextUrl.pathname.startsWith("/home")
   ) {
-    // no user, potentially respond by redirecting the user to the login page
+    // no user, potentially respond by redirecting the user to the landing page
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/home";
     return NextResponse.redirect(url);
   }
 
