@@ -224,113 +224,128 @@ function App() {
           <div className="queue-footer"><span><kbd>J</kbd><kbd>K</kbd> NAVIGATE</span><span><kbd>↵</kbd> OPEN</span></div>
         </section>
 
-        {isDetailOpen && detailedTicket && <section className={`detail-pane ${activePane === 'detail' ? 'focused' : ''}`} aria-label="Issue detail">
-          <div className="detail-top">
-            <div><span className={`severity ${getIssueTone(detailedTicket.severity)}`}>{detailedTicket.severity}</span> <span className="detail-id">{detailedTicket.issueKey}</span></div>
-            <div className="detail-actions">
-              <select className="plain-button" style={{ background: 'transparent', border: '1px solid var(--line)', outline: 'none', appearance: 'none', cursor: 'pointer', paddingRight: '20px' }} value={detailedTicket.assigneeId || ''} onChange={async (e) => {
-                const val = e.target.value || null
-                await assignIssue(detailedTicket.id, val)
-                const u = users.find(x => x.id === val)
-                const newAssigneeId = val || undefined
-                setDetailedTicket({...detailedTicket, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials})
-                setIssues(issues.map(i => i.id === detailedTicket.id ? {...i, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials} : i))
-                toast(val ? `Assigned to ${u?.name}` : 'Unassigned', 'success')
-                fetchIssueCounts().then(setCounts)
-              }}>
-                <option value="" style={{ color: '#000' }}>UNASSIGNED</option>
-                {users.map(u => <option key={u.id} value={u.id} style={{ color: '#000' }}>ASSIGN: {u.name}</option>)}
-              </select>
-              <button className="plain-button" style={{ color: 'var(--red)' }} onClick={async () => {
-                await deleteIssue(detailedTicket.id)
-                setDetailedTicket(null)
-                setIssues(issues.filter(i => i.id !== detailedTicket.id))
-                fetchIssueCounts().then(setCounts)
-                toast('Issue deleted', 'success')
-              }}>DELETE</button>
-              <button className="close-button" aria-label="Close issue" onClick={closeDetailPane}><X size={14} /></button>
-            </div>
-          </div>
-          <div className="issue-content">
-            <div className="issue-kicker">ISSUE / {detailedTicket.projectName.toUpperCase()}</div>
-            <h1>{detailedTicket.title}</h1>
-            <div className="issue-author">
-              <span className="avatar">{detailedTicket.reporterInitials}</span>
-              <span>Reported by <strong>{detailedTicket.reporterName}</strong> · {formatIssueAge(detailedTicket.createdAt)} ago</span>
-              <select className="pill" style={{ background: 'transparent', outline: 'none', appearance: 'none', cursor: 'pointer' }} value={detailedTicket.status} onChange={async (e) => {
-                const val = e.target.value as IssueStatus
-                await updateIssueStatus(detailedTicket.id, val)
-                setDetailedTicket({...detailedTicket, status: val})
-                setIssues(issues.map(i => i.id === detailedTicket.id ? {...i, status: val} : i))
-                fetchIssueCounts().then(setCounts)
-                toast(`Status → ${getStatusLabel(val)}`, 'success')
-              }}>
-                <option value="triage" style={{ color: '#000' }}>Triage</option>
-                <option value="open" style={{ color: '#000' }}>Open</option>
-                <option value="in_progress" style={{ color: '#000' }}>In Progress</option>
-                <option value="blocked" style={{ color: '#000' }}>Blocked</option>
-                <option value="resolved" style={{ color: '#000' }}>Resolved</option>
-                <option value="closed" style={{ color: '#000' }}>Closed</option>
-              </select>
-            </div>
-            
-            <div style={{ display: 'flex', gap: '12px', marginTop: '12px', paddingBottom: '16px', borderBottom: '1px solid var(--line)' }}>
-              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
-                <GitBranch size={12} style={{ color: 'var(--cyan)' }} /> 
-                <span style={{ color: 'var(--muted)' }}>fix/</span>{detailedTicket.issueKey.toLowerCase()}
-              </span>
-              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--green)' }}></span>
-                CI/CD Passing
-              </span>
-              <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
-                <FileCode2 size={12} />
-                PR #{(parseInt(detailedTicket.issueKey.split('-')[1] || '0') * 3).toString().substring(0, 4)} Linked
-              </span>
-            </div>
-
-            <div className="markdown"><p>{detailedTicket.description}</p>{detailedTicket.reproSteps && <div className="callout"><span className="callout-label">REPRO</span><span>{detailedTicket.reproSteps}</span></div>}<h2>Stack trace</h2></div>
-            <pre className="stack">{detailedTicket.stackTrace ?? 'No stack trace attached.'}</pre>
-
-            {/* ─── COMMENTS / ACTIVITY ─── */}
-            <div style={{ borderTop: '1px solid var(--line)', marginTop: '24px', paddingTop: '20px' }}>
-              <h2 style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 16px' }}><MessageSquare size={13} /> ACTIVITY ({comments.length})</h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
-                {comments.length === 0 && <div style={{ color: 'var(--muted)', fontSize: '10px', letterSpacing: '.08em' }}>NO COMMENTS YET</div>}
-                {comments.map(c => (
-                  <div key={c.id} style={{ borderLeft: '2px solid var(--line-strong)', paddingLeft: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                      <span className="avatar">{c.authorInitials}</span>
-                      <strong style={{ fontSize: '11px' }}>{c.authorName}</strong>
-                      <span style={{ color: 'var(--muted)', fontSize: '10px' }}>· {formatIssueAge(c.createdAt)} ago</span>
-                    </div>
-                    <div style={{ color: '#bac1c6', lineHeight: 1.6 }}>{c.body}</div>
-                  </div>
-                ))}
+        {isDetailOpen && ticket && (() => {
+          const isLoadingDetails = !detailedTicket || detailedTicket.id !== ticket.id;
+          return (
+          <section className={`detail-pane ${activePane === 'detail' ? 'focused' : ''}`} aria-label="Issue detail">
+            <div className="detail-top">
+              <div><span className={`severity ${getIssueTone(ticket.severity)}`}>{ticket.severity}</span> <span className="detail-id">{ticket.issueKey}</span></div>
+              <div className="detail-actions">
+                <select className="plain-button" style={{ background: 'transparent', border: '1px solid var(--line)', outline: 'none', appearance: 'none', cursor: 'pointer', paddingRight: '20px' }} value={ticket.assigneeId || ''} onChange={async (e) => {
+                  const val = e.target.value || null
+                  await assignIssue(ticket.id, val)
+                  const u = users.find(x => x.id === val)
+                  const newAssigneeId = val || undefined
+                  if (detailedTicket && detailedTicket.id === ticket.id) {
+                    setDetailedTicket({...detailedTicket, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials})
+                  }
+                  setIssues(issues.map(i => i.id === ticket.id ? {...i, assigneeId: newAssigneeId, assigneeName: u?.name, assigneeInitials: u?.initials} : i))
+                  toast(val ? `Assigned to ${u?.name}` : 'Unassigned', 'success')
+                  fetchIssueCounts().then(setCounts)
+                }}>
+                  <option value="" style={{ color: '#000' }}>UNASSIGNED</option>
+                  {users.map(u => <option key={u.id} value={u.id} style={{ color: '#000' }}>ASSIGN: {u.name}</option>)}
+                </select>
+                <button className="plain-button" style={{ color: 'var(--red)' }} onClick={async () => {
+                  await deleteIssue(ticket.id)
+                  if (detailedTicket?.id === ticket.id) setDetailedTicket(null)
+                  setIssues(issues.filter(i => i.id !== ticket.id))
+                  fetchIssueCounts().then(setCounts)
+                  toast('Issue deleted', 'success')
+                }}>DELETE</button>
+                <button className="close-button" aria-label="Close issue" onClick={closeDetailPane}><X size={14} /></button>
               </div>
-              <form onSubmit={async (e) => {
-                e.preventDefault()
-                if (!commentText.trim()) return
-                setIsPostingComment(true)
-                try {
-                  await addComment(detailedTicket.id, commentText.trim())
-                  setCommentText('')
-                  const updated = await fetchComments(detailedTicket.id)
-                  setComments(updated)
-                  toast('Comment added', 'success')
-                } catch (err: any) {
-                  toast(err.message, 'error')
-                } finally {
-                  setIsPostingComment(false)
-                }
-              }} style={{ display: 'flex', gap: '8px' }}>
-                <input value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Add a comment..." style={{ flex: 1, background: 'transparent', border: '1px solid var(--line-strong)', padding: '8px 10px', color: 'var(--foreground)', fontSize: '11px' }} />
-                <button type="submit" disabled={isPostingComment} style={{ background: 'var(--cyan)', color: '#001115', border: 'none', padding: '8px 14px', fontWeight: 700, fontSize: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}><Send size={11} /> SEND</button>
-              </form>
             </div>
-          </div>
-          <div className="diff-pane"><div className="diff-heading"><span><FileCode2 size={14} /> SUGGESTED PATCH</span><span className="muted">patch.diff</span></div><pre className="diff">{(detailedTicket.suggestedPatchDiff ?? 'No suggested patch yet.').split('\n').map((line, index) => <span key={`${line}-${index}`}><DiffLine line={line} />{'\n'}</span>)}</pre><div className="diff-footer"><span className="diff-status">● PATCH READY</span><button className="copy-diff-button" onClick={() => navigator.clipboard?.writeText(detailedTicket.suggestedPatchDiff ?? '')}><TerminalSquare size={13} /> COPY DIFF</button></div></div>
-        </section>}
+            <div className="issue-content">
+              <div className="issue-kicker">ISSUE / {ticket.projectName.toUpperCase()}</div>
+              <h1>{ticket.title}</h1>
+              <div className="issue-author">
+                <span className="avatar">{ticket.reporterInitials}</span>
+                <span>Reported by <strong>{ticket.reporterName}</strong> · {formatIssueAge(ticket.createdAt)} ago</span>
+                <select className="pill" style={{ background: 'transparent', outline: 'none', appearance: 'none', cursor: 'pointer' }} value={ticket.status} onChange={async (e) => {
+                  const val = e.target.value as IssueStatus
+                  await updateIssueStatus(ticket.id, val)
+                  if (detailedTicket && detailedTicket.id === ticket.id) {
+                    setDetailedTicket({...detailedTicket, status: val})
+                  }
+                  setIssues(issues.map(i => i.id === ticket.id ? {...i, status: val} : i))
+                  fetchIssueCounts().then(setCounts)
+                  toast(`Status → ${getStatusLabel(val)}`, 'success')
+                }}>
+                  <option value="triage" style={{ color: '#000' }}>Triage</option>
+                  <option value="open" style={{ color: '#000' }}>Open</option>
+                  <option value="in_progress" style={{ color: '#000' }}>In Progress</option>
+                  <option value="blocked" style={{ color: '#000' }}>Blocked</option>
+                  <option value="resolved" style={{ color: '#000' }}>Resolved</option>
+                  <option value="closed" style={{ color: '#000' }}>Closed</option>
+                </select>
+              </div>
+              
+              <div style={{ display: 'flex', gap: '12px', marginTop: '12px', paddingBottom: '16px', borderBottom: '1px solid var(--line)' }}>
+                <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                  <GitBranch size={12} style={{ color: 'var(--cyan)' }} /> 
+                  <span style={{ color: 'var(--muted)' }}>fix/</span>{ticket.issueKey.toLowerCase()}
+                </span>
+                <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--green)' }}></span>
+                  CI/CD Passing
+                </span>
+                <span className="pill" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-raised)' }}>
+                  <FileCode2 size={12} />
+                  PR #{(parseInt(ticket.issueKey.split('-')[1] || '0') * 3).toString().substring(0, 4)} Linked
+                </span>
+              </div>
+
+              <div style={{ opacity: isLoadingDetails ? 0.4 : 1, transition: 'opacity 0.15s ease' }}>
+                <div className="markdown"><p>{isLoadingDetails ? 'Loading description...' : detailedTicket?.description}</p>{!isLoadingDetails && detailedTicket?.reproSteps && <div className="callout"><span className="callout-label">REPRO</span><span>{detailedTicket.reproSteps}</span></div>}<h2>Stack trace</h2></div>
+                <pre className="stack">{isLoadingDetails ? 'Loading stack trace...' : (detailedTicket?.stackTrace ?? 'No stack trace attached.')}</pre>
+
+                {/* ─── COMMENTS / ACTIVITY ─── */}
+                <div style={{ borderTop: '1px solid var(--line)', marginTop: '24px', paddingTop: '20px' }}>
+                  <h2 style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 16px' }}><MessageSquare size={13} /> ACTIVITY {!isLoadingDetails && `(${comments.length})`}</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
+                    {!isLoadingDetails && comments.length === 0 && <div style={{ color: 'var(--muted)', fontSize: '10px', letterSpacing: '.08em' }}>NO COMMENTS YET</div>}
+                    {!isLoadingDetails && comments.map(c => (
+                      <div key={c.id} style={{ borderLeft: '2px solid var(--line-strong)', paddingLeft: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                          <span className="avatar">{c.authorInitials}</span>
+                          <strong style={{ fontSize: '11px' }}>{c.authorName}</strong>
+                          <span style={{ color: 'var(--muted)', fontSize: '10px' }}>· {formatIssueAge(c.createdAt)} ago</span>
+                        </div>
+                        <div style={{ color: '#bac1c6', lineHeight: 1.6 }}>{c.body}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <form onSubmit={async (e) => {
+                    e.preventDefault()
+                    if (!commentText.trim() || !detailedTicket) return
+                    setIsPostingComment(true)
+                    try {
+                      await addComment(detailedTicket.id, commentText.trim())
+                      setCommentText('')
+                      const updated = await fetchComments(detailedTicket.id)
+                      setComments(updated)
+                      toast('Comment added', 'success')
+                    } catch (err: any) {
+                      toast(err.message, 'error')
+                    } finally {
+                      setIsPostingComment(false)
+                    }
+                  }} style={{ display: 'flex', gap: '8px' }}>
+                    <input value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Add a comment..." style={{ flex: 1, background: 'transparent', border: '1px solid var(--line-strong)', padding: '8px 10px', color: 'var(--foreground)', fontSize: '11px' }} disabled={isLoadingDetails} />
+                    <button type="submit" disabled={isPostingComment || isLoadingDetails} style={{ background: 'var(--cyan)', color: '#001115', border: 'none', padding: '8px 14px', fontWeight: 700, fontSize: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}><Send size={11} /> SEND</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <div className="diff-pane" style={{ opacity: isLoadingDetails ? 0.4 : 1, transition: 'opacity 0.15s ease' }}>
+              <div className="diff-heading"><span><FileCode2 size={14} /> SUGGESTED PATCH</span><span className="muted">patch.diff</span></div>
+              <pre className="diff">{isLoadingDetails ? 'Loading patch...' : (detailedTicket?.suggestedPatchDiff ?? 'No suggested patch yet.').split('\n').map((line, index) => <span key={`${line}-${index}`}><DiffLine line={line} />{'\n'}</span>)}</pre>
+              <div className="diff-footer"><span className="diff-status">● PATCH READY</span><button className="copy-diff-button" onClick={() => navigator.clipboard?.writeText(detailedTicket?.suggestedPatchDiff ?? '')}><TerminalSquare size={13} /> COPY DIFF</button></div>
+            </div>
+          </section>
+          )
+        })()}
 
         {settingsView && <section className="detail-pane focused" aria-label="Settings">
           <div className="detail-top"><div><span className="detail-id">{settingsView === 'releases' ? 'RELEASES' : 'SETTINGS'}</span></div><div className="detail-actions"><button className="close-button" aria-label="Close" onClick={() => setSettingsView(null)}><X size={14} /></button></div></div>
